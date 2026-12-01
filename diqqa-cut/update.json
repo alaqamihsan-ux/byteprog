@@ -1,6 +1,7 @@
 {
-  "version": "2.6",
-  "notes": "• تصدير ملف القطع لمكينة CNC (DXF) وإرساله عبر واتساب\n• عند إنهاء التصميم يُعرض إرسال ملف CNC مباشرة\n• (على التابلت يتطلب تثبيت APK 2.6)",
-  "html": "https://raw.githubusercontent.com/alaqamihsan-ux/byteprog/main/diqqa-cut/diqqa-cut-2.6.html",
-  "apk": "https://github.com/alaqamihsan-ux/byteprog/releases/download/diqqa-cut-2.6/DiqqaCut-2.6.apk"
+  "version": "2.7",
+  "notes": "• نظام التفعيل الجديد لبرامج دقّة: سيريال من 12 رمزًا (دائمي، سنة، 6 أشهر، تجريبي 7 أيام، أو عدد أيام محدد)\n• السيريلات القديمة تبقى صالحة للأجهزة المفعّلة\n• يشمل كل تحديثات 2.6 (تصدير CNC وغيرها)",
+  "html": "https://raw.githubusercontent.com/alaqamihsan-ux/byteprog/main/diqqa-cut/diqqa-cut-2.7.html",
+  "apk": "https://raw.githubusercontent.com/alaqamihsan-ux/byteprog/main/downloads/DiqqaCut-2.7.apk",
+  "exe": "https://raw.githubusercontent.com/alaqamihsan-ux/byteprog/main/downloads/DiqqaCut-Setup-2.7.0.exe"
 }
