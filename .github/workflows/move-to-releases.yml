@@ -1,0 +1,43 @@
+name: Move installers to Releases
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/move-to-releases.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create releases and upload installers
+        run: |
+          set -e
+          rel() {
+            tag="$1"; title="$2"; shift 2
+            gh release view "$tag" -R "$R" >/dev/null 2>&1 || \
+              gh release create "$tag" -R "$R" --target main --title "$title" --notes "ملف تثبيت $title" --latest=false
+            for f in "$@"; do
+              gh release upload "$tag" "downloads/$f" -R "$R" --clobber
+              echo "OK $tag/$f"
+            done
+          }
+          rel bytesales-1.4.3        "بايت للمبيعات 1.4.3"          ByteSales-Setup-1.4.3.exe
+          rel diqqa-brick-1.2.0      "دقّة لمعامل الطابوق 1.2.0"     DiqqaBrick-Setup-1.2.0.exe
+          rel diqqa-brick-1.5.0      "دقّة لمعامل الطابوق 1.5.0"     DiqqaBrick-Setup-1.5.0.exe
+          rel diqqa-cashier-pro-1.0.0 "دقّة كاشير برو 1.0.0"         DiqqaCashierPro-Setup-1.0.0.exe
+          rel diqqa-cashier-pro-1.0.1 "دقّة كاشير برو 1.0.1"         DiqqaCashierPro-Setup-1.0.1.exe
+          rel diqqa-cashier-pro-1.0.2 "دقّة كاشير برو 1.0.2"         DiqqaCashierPro-Setup-1.0.2.exe
+          rel diqqa-cashier-pro-1.0.5 "دقّة كاشير برو 1.0.5"         DiqqaCashierPro-Setup-1.0.5.exe
+          rel diqqa-cashier-pro-1.0.7 "دقّة كاشير برو 1.0.7"         DiqqaCashierPro-Setup-1.0.7.exe
+          rel diqqa-cut-2.7          "دقّة للتقطيع 2.7"              DiqqaCut-2.7.apk DiqqaCut-Setup-2.7.0.exe
+          rel diqqa-eggs-1.0.7       "دقّة لبيع البيض 1.0.7"         DiqqaEggs-Setup-1.0.7.exe
+          rel diqqa-eggs-1.0.8       "دقّة لبيع البيض 1.0.8"         DiqqaEggs-Setup-1.0.8.exe
+          rel diqqa-mukhtar-1.0.0    "دقّة للمختار 1.0.0"            DiqqaMukhtar-Setup-1.0.0.exe
+          rel diqqa-oils-1.0.2       "دقّة للزيوت 1.0.2"             DiqqaOils-Setup-1.0.2.exe
+          rel diqqa-orders-1.0.3     "دقّة لتتبع الطلبات 1.0.3"      DiqqaOrders-Setup-1.0.3-32bit.exe DiqqaOrders-Setup-1.0.3-64bit.exe
+          rel diqqa-ration-1.2.0     "دقّة للبطاقة التموينية 1.2.0"  DiqqaRation-Setup-1.2.0.exe
+          rel diqqa-shoes-1.0.0      "دقّة للأحذية 1.0.0"            DiqqaShoes-Setup-1.0.0.exe
