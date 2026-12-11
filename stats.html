@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>إحصائيات التحميل - بايت للحلول البرمجية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Cairo',sans-serif;background:linear-gradient(160deg,#050d2e,#0a1a4f 60%,#112a78);color:#e8eeff;min-height:100vh;padding:24px 16px 60px}
+  .wrap{max-width:900px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .logo{width:52px;height:52px;border-radius:14px;background:#fff;color:#f97316;display:grid;place-items:center;font-size:30px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  h1{font-size:22px;font-weight:800}
+  .sub{font-size:13px;color:#9fb3e8}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+  .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:14px 16px}
+  .card .n{font-size:28px;font-weight:800;color:#22d3ee}
+  .card .l{font-size:13px;color:#9fb3e8}
+  .bar-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  button{font-family:inherit;font-weight:700;border:0;border-radius:12px;padding:9px 16px;cursor:pointer;background:#2f6bff;color:#fff;font-size:14px}
+  button.ghost{background:rgba(255,255,255,.1)}
+  .upd{font-size:12px;color:#9fb3e8;margin-inline-start:auto}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .prog{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+  .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;flex-shrink:0;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+  .info{flex:1;min-width:0}
+  .name{font-weight:700;font-size:16px}
+  .meta{font-size:12px;color:#9fb3e8}
+  .track{height:6px;background:rgba(255,255,255,.08);border-radius:6px;margin-top:6px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,#22c55e,#22d3ee);border-radius:6px}
+  .count{font-size:22px;font-weight:800;min-width:56px;text-align:center}
+  .count small{display:block;font-size:11px;color:#9fb3e8;font-weight:600}
+  .badge{background:#ef4444;color:#fff;font-size:11px;border-radius:10px;padding:1px 7px;margin-inline-start:6px;vertical-align:middle}
+  .details{display:none;border-top:1px solid rgba(255,255,255,.08);padding:6px 14px 12px}
+  .prog.open .details{display:block}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:6px 4px;text-align:right;border-bottom:1px solid rgba(255,255,255,.06)}
+  th{color:#9fb3e8;font-weight:600}
+  td.num{font-weight:700;text-align:center}
+  .msg{text-align:center;padding:40px;color:#9fb3e8}
+  .err{color:#fca5a5}
+  .note{font-size:12px;color:#9fb3e8;margin-top:18px;line-height:1.9}
+  footer{text-align:center;font-size:12px;color:#7d8fc4;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">د</div>
+    <div>
+      <h1>إحصائيات تحميل البرامج</h1>
+      <div class="sub">من BYTE للحلول البرمجية</div>
+    </div>
+  </header>
+
+  <div class="cards">
+    <div class="card"><div class="n" id="cTotal">—</div><div class="l">مجموع تحميلات البرامج</div></div>
+    <div class="card"><div class="n" id="cProgs">—</div><div class="l">عدد البرامج</div></div>
+    <div class="card"><div class="n" id="cTop">—</div><div class="l">الأكثر تحميلاً</div></div>
+    <div class="card"><div class="n" id="cUpd">—</div><div class="l">تحميلات ملفات التحديث</div></div>
+  </div>
+
+  <div class="bar-tools">
+    <button id="btnRefresh">تحديث الأرقام</button>
+    <button class="ghost" id="btnSort">الترتيب: الأكثر تحميلاً</button>
+    <span class="upd" id="updTime"></span>
+  </div>
+
+  <div class="list" id="list"><div class="msg">جارٍ جلب الأرقام...</div></div>
+
+  <p class="note">
+    • الأرقام مأخوذة مباشرة من GitHub، وتتحدث تلقائياً في كل مرة تفتح فيها هذه الصفحة.<br>
+    • كل ضغطة على زر التحميل تُحسب، بما فيها تحميلاتك أنت أثناء التجربة؛ لذلك عدد الزبائن الحقيقي أقل من هذه الأرقام.<br>
+    • اضغط على أي برنامج لعرض التحميلات حسب كل إصدار.
+  </p>
+  <footer>© بايت للحلول البرمجية</footer>
+</div>
+
+<script>
+const API = 'https://api.github.com/repos/alaqamihsan-ux/byteprog/releases?per_page=100';
+
+// أسماء البرامج بالعربي، ولون الأيقونة
+const PROGRAMS = [
+  {re:/^DiqqaCashierPro/i, name:'دقّة كاشير برو', c:['#f97316','#ea580c'], g:'ك'},
+  {re:/^ByteCashier/i,     name:'بايت كاشير', c:['#3b82f6','#1d4ed8'], g:'ك'},
+  {re:/^ByteRestaurant/i,  name:'بايت للمطاعم', c:['#ef4444','#b91c1c'], g:'م'},
+  {re:/^ByteSolar/i,       name:'بايت للطاقة الشمسية', c:['#facc15','#ca8a04'], g:'ش'},
+  {re:/^ByteFuel/i,        name:'بايت لمحطات الوقود', c:['#64748b','#334155'], g:'و'},
+  {re:/^ByteSchool/i,      name:'بايت المدرسة', c:['#22c55e','#15803d'], g:'د'},
+  {re:/^ByteSales/i,       name:'بايت للمبيعات', c:['#06b6d4','#0e7490'], g:'ب'},
+  {re:/^DiqqaCut/i,        name:'دقّة للتقطيع', c:['#a16207','#713f12'], g:'ق'},
+  {re:/^DiqqaShoes/i,      name:'دقّة للأحذية', c:['#8b5cf6','#6d28d9'], g:'ح'},
+  {re:/^DiqqaBrick/i,      name:'دقّة لمعامل الطابوق', c:['#dc2626','#7f1d1d'], g:'ط'},
+  {re:/^DiqqaOrders/i,     name:'دقّة لتتبع الطلبات', c:['#0ea5e9','#0369a1'], g:'ت'},
+  {re:/^DiqqaEggs/i,       name:'دقّة لبيع البيض', c:['#fbbf24','#d97706'], g:'ب'},
+  {re:/^RaeiEggs/i,        name:'مكتب الراعي للبيض', c:['#f59e0b','#b45309'], g:'ر'},
+  {re:/^DiqqaRation/i,     name:'دقّة للبطاقة التموينية', c:['#10b981','#047857'], g:'ب'},
+  {re:/^DiqqaOils/i,       name:'دقّة للزيوت', c:['#eab308','#854d0e'], g:'ز'},
+  {re:/^DiqqaMukhtar/i,    name:'دقّة للمختار', c:['#6366f1','#4338ca'], g:'خ'},
+  {re:/^(Daqqa|Diqqa|Byte)Pharmacy/i, name:'دقّة للصيدليات', c:['#14b8a6','#0f766e'], g:'ص'},
+];
+const UPDATE_RE = /\.(buc|bcu|bsu|bfu|bru)$|update/i;
+
+let groups = [], sortMode = 'count';
+
+function fmt(n){ return n.toLocaleString('ar-IQ'); }
+function esc(s){ return String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+
+function classify(fileName){
+  for (const p of PROGRAMS) if (p.re.test(fileName)) return p;
+  const base = fileName.replace(/[-_ ]?(Setup)?[-_ ]?v?\d[\d.]*.*$/i,'').replace(/-Setup$/i,'') || fileName;
+  return {name: base, c:['#94a3b8','#475569'], g: base.charAt(0)};
+}
+
+async function load(){
+  const list = document.getElementById('list');
+  list.innerHTML = '<div class="msg">جارٍ جلب الأرقام...</div>';
+  try{
+    const res = await fetch(API, {headers:{'Accept':'application/vnd.github+json'}});
+    if (!res.ok) throw new Error(res.status === 403 ? 'تجاوزت حد الطلبات المسموح من GitHub، حاول بعد ساعة.' : 'خطأ من GitHub: ' + res.status);
+    const releases = await res.json();
+    const map = {};
+    let total = 0, updTotal = 0;
+    releases.forEach(r => (r.assets || []).forEach(a => {
+      if (UPDATE_RE.test(a.name)) { updTotal += a.download_count; return; }
+      const p = classify(a.name);
+      if (!map[p.name]) map[p.name] = {p, total:0, files:[], last:''};
+      const g = map[p.name];
+      g.total += a.download_count;
+      g.files.push({name:a.name, tag:r.tag_name, n:a.download_count, date:a.created_at.slice(0,10),
+                    os:/\.apk$/i.test(a.name) ? 'أندرويد' : 'ويندوز'});
+      if (a.created_at > g.last) g.last = a.created_at;
+      total += a.download_count;
+    }));
+    groups = Object.values(map);
+    document.getElementById('cTotal').textContent = fmt(total);
+    document.getElementById('cProgs').textContent = fmt(groups.length);
+    document.getElementById('cUpd').textContent = fmt(updTotal);
+    const top = groups.slice().sort((a,b)=>b.total-a.total)[0];
+    document.getElementById('cTop').textContent = top ? top.p.name : '—';
+    document.getElementById('cTop').style.fontSize = '17px';
+    document.getElementById('updTime').textContent = 'آخر تحديث: ' + new Date().toLocaleString('ar-IQ');
+    render();
+  }catch(e){
+    list.innerHTML = '<div class="msg err">تعذّر جلب الأرقام. ' + esc(e.message) + '</div>';
+  }
+}
+
+function render(){
+  const list = document.getElementById('list');
+  if (!groups.length){ list.innerHTML = '<div class="msg">لا توجد ملفات تحميل بعد.</div>'; return; }
+  const sorted = groups.slice().sort((a,b) => sortMode === 'count' ? b.total - a.total : b.last.localeCompare(a.last));
+  const max = Math.max(...groups.map(g => g.total), 1);
+  const weekAgo = new Date(Date.now() - 7*864e5).toISOString();
+  list.innerHTML = sorted.map(g => {
+    const files = g.files.slice().sort((a,b) => b.date.localeCompare(a.date) || b.n - a.n);
+    const isNew = g.last > weekAgo;
+    return `<div class="prog">
+      <div class="row">
+        <div class="ico" style="background:linear-gradient(145deg,${g.p.c[0]},${g.p.c[1]})">${esc(g.p.g)}</div>
+        <div class="info">
+          <div class="name">${esc(g.p.name)}${isNew ? '<span class="badge">جديد</span>' : ''}</div>
+          <div class="meta">${fmt(files.length)} ملف · آخر إصدار ${g.last.slice(0,10)}</div>
+          <div class="track"><div class="fill" style="width:${(g.total/max*100).toFixed(1)}%"></div></div>
+        </div>
+        <div class="count">${fmt(g.total)}<small>تحميل</small></div>
+      </div>
+      <div class="details"><table>
+        <tr><th>الملف</th><th>النظام</th><th>التاريخ</th><th style="text-align:center">التحميلات</th></tr>
+        ${files.map(f => `<tr><td>${esc(f.name)}</td><td>${f.os}</td><td>${f.date}</td><td class="num">${fmt(f.n)}</td></tr>`).join('')}
+      </table></div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.row').forEach(r => r.addEventListener('click', () => r.parentElement.classList.toggle('open')));
+}
+
+document.getElementById('btnRefresh').addEventListener('click', load);
+document.getElementById('btnSort').addEventListener('click', e => {
+  sortMode = sortMode === 'count' ? 'date' : 'count';
+  e.target.textContent = 'الترتيب: ' + (sortMode === 'count' ? 'الأكثر تحميلاً' : 'الأحدث');
+  render();
+});
+load();
+</script>
+</body>
+</html>
