@@ -14,26 +14,27 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       R: ${{ github.repository }}
-      V: '1.0.11'
+      V: '1.0.12'
       EV: '33.2.1'
     steps:
-      - name: Get source
+      - name: Get app files from the update package
         run: |
-          id=$(gh api "repos/$R/releases" --jq '.[] | select(.name=="daqqa-src") | .assets[] | select(.name|endswith(".zip")) | .id' | head -1)
-          gh api -H "Accept: application/octet-stream" "repos/$R/releases/assets/$id" > src.zip
-          7z x -y -osrc src.zip > /dev/null
-          ls src
-      - name: Assemble app
-        run: |
-          S=$(ls -d src/*/ | head -1)
-          curl -sSL -o e.zip "https://github.com/electron/electron/releases/download/v$EV/electron-v$EV-win32-x64.zip"
+          curl -fsSL -o u.bpu "https://raw.githubusercontent.com/$R/$GITHUB_SHA/updates/diqqa-pharmacy/BytePharmacy-Update-$V.bpu"
+          curl -fsSL -o e.zip "https://github.com/electron/electron/releases/download/v$EV/electron-v$EV-win32-x64.zip"
           mkdir -p app/BytePharmacy
           7z x -y -oapp/BytePharmacy e.zip > /dev/null
           mv app/BytePharmacy/electron.exe app/BytePharmacy/BytePharmacy.exe
           rm -f app/BytePharmacy/resources/default_app.asar
-          mkdir -p app/BytePharmacy/resources/app
-          cp -r "$S"pos-app/. app/BytePharmacy/resources/app/
-          cp "$S"BytePharmacy-Update-$V.bpu "$S"pharmacy-latest.json . || true
+          cat > x.js <<'EOF'
+          const fs=require('fs'),path=require('path'),z=require('zlib'),c=require('crypto');
+          const o=JSON.parse(z.gunzipSync(fs.readFileSync('u.bpu')));
+          if(c.createHash('sha256').update(o.payload,'utf8').digest('hex')!==o.hash)throw new Error('hash');
+          const p=JSON.parse(o.payload);if(p.version!==process.env.V)throw new Error('version '+p.version);
+          for(const[f,b]of Object.entries(p.files)){const t=path.join('app/BytePharmacy/resources/app',f);fs.mkdirSync(path.dirname(t),{recursive:true});fs.writeFileSync(t,Buffer.from(b,'base64'))}
+          console.log(p.version,Object.keys(p.files).length,'files');
+          EOF
+          node x.js
+          cp u.bpu BytePharmacy-Update-$V.bpu
           curl -sSL -o Arabic.isl https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Arabic.isl
       - name: Build installer
         run: |
@@ -42,7 +43,7 @@ jobs:
           [Setup]
           AppId={{B7E1C2A4-5D3F-4E8A-9C21-DA00A0FA1011}
           AppName=دقة للصيدليات
-          AppVersion=1.0.11
+          AppVersion=1.0.12
           AppPublisher=BYTE - Eng. Ihsan Al-Akkam
           DefaultDirName={sd}\Daqqa\BytePharmacy
           DisableDirPage=no
@@ -52,7 +53,7 @@ jobs:
           ArchitecturesAllowed=x64compatible
           ArchitecturesInstallIn64BitMode=x64compatible
           OutputDir=out
-          OutputBaseFilename=DaqqaPharmacy-Setup-1.0.11
+          OutputBaseFilename=DiqqaPharmacy-Setup-1.0.12
           SetupIconFile=app\BytePharmacy\resources\app\icon.ico
           UninstallDisplayIcon={app}\resources\app\icon.ico
           Compression=lzma2/ultra64
@@ -73,8 +74,28 @@ jobs:
           EOF
           "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" d.iss
           ls -la out
+      - name: Install and run on Windows
+        shell: pwsh
+        run: |
+          $p = Start-Process "out\DiqqaPharmacy-Setup-$env:V.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=desktopicon' -Wait -PassThru; if ($p.ExitCode) { throw "setup $($p.ExitCode)" }
+          $exe = "$env:SystemDrive\Daqqa\BytePharmacy\BytePharmacy.exe"; if (!(Test-Path $exe)) { throw 'not installed' }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Shot($n) { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd\shots\$n.png") }
+          mkdir shots | Out-Null; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1; Shot desktop
+          Start-Process $exe -ArgumentList '--remote-debugging-port=9333'
+          1..9 | % { Start-Sleep -Milliseconds 900; Shot "run$_" }
+          Start-Sleep 6; Shot final
+          $j = Invoke-RestMethod http://127.0.0.1:9333/json/list; $j | % { "$($_.title) $($_.url)" }
+          if (!($j | ? { $_.url -like '*pos.html*' })) { throw 'app did not open' }
+          Get-Content "$env:APPDATA\BytePharmacy\st143.dat" | Out-Null
+          Stop-Process -Name BytePharmacy -Force -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
       - name: Publish release
         run: |
           gh release delete "daqqa-v$V" -y --cleanup-tag -R "$R" 2>/dev/null || true
-          printf 'دقّة للصيدليات — من BYTE للحلول البرمجية\n\nنزّل DaqqaPharmacy-Setup-%s.exe وشغّله: تالي ← تالي، تختار مكان التنصيب، ويسوي اختصار على سطح المكتب.\nللدعم والتفعيل: واتساب 07867492096\n' "$V" > notes.txt
-          gh release create "daqqa-v$V" out/DaqqaPharmacy-Setup-$V.exe $(ls BytePharmacy-Update-*.bpu 2>/dev/null) -R "$R" --target "$GITHUB_SHA" --title "دقّة للصيدليات $V" --notes-file notes.txt
+          printf 'دقّة للصيدليات — من BYTE للحلول البرمجية\n\nنزّل DiqqaPharmacy-Setup-%s.exe وشغّله: تالي ← تالي، تختار مكان التنصيب، ويسوي اختصار على سطح المكتب.\nللدعم والتفعيل: واتساب 07867492096\n' "$V" > notes.txt
+          gh release create "daqqa-v$V" out/DiqqaPharmacy-Setup-$V.exe $(ls BytePharmacy-Update-*.bpu 2>/dev/null) -R "$R" --target "$GITHUB_SHA" --title "دقّة للصيدليات $V" --notes-file notes.txt
