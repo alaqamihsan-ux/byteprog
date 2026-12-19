@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           DAY=$(TZ=Asia/Baghdad date +%F)
           gh api --paginate "repos/$R/releases?per_page=100" \
-            --jq '.[] | .tag_name as $t | .assets[] | {key: ($t + "/" + .name), value: .download_count}' \
+            --jq '.[] | select(.draft | not) | .tag_name as $t | .assets[] | {key: ($t + "/" + .name), value: .download_count}' \
             | jq -s 'from_entries' > now.json
           test "$(jq length now.json)" -gt 0
           URL="https://x-access-token:${GH_TOKEN}@github.com/$R"
