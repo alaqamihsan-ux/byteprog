@@ -33,6 +33,16 @@
   .fill{height:100%;background:linear-gradient(90deg,#22c55e,#22d3ee);border-radius:6px}
   .count{font-size:22px;font-weight:800;min-width:56px;text-align:center}
   .count small{display:block;font-size:11px;color:#9fb3e8;font-weight:600}
+  .up{color:#4ade80}
+  .inc{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .inc span{font-size:12px;background:rgba(255,255,255,.07);color:#9fb3e8;border-radius:9px;padding:1px 8px}
+  .inc span.up{background:rgba(34,197,94,.16);color:#4ade80;font-weight:700}
+  .chart{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:14px 16px;margin-bottom:18px}
+  .chart h2{font-size:15px;font-weight:700;margin-bottom:10px}
+  .bars{display:flex;align-items:flex-end;gap:4px;height:120px;direction:rtl}
+  .bars .b{flex:1;max-width:34px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:#e8eeff}
+  .bars .b i{display:block;width:100%;min-height:2px;border-radius:5px 5px 0 0;background:#22d3ee}
+  .bars .b em{font-style:normal;font-size:10px;color:#9fb3e8;margin-top:4px;white-space:nowrap}
   .badge{background:#ef4444;color:#fff;font-size:11px;border-radius:10px;padding:1px 7px;margin-inline-start:6px;vertical-align:middle}
   .details{display:none;border-top:1px solid rgba(255,255,255,.08);padding:6px 14px 12px}
   .prog.open .details{display:block}
@@ -63,6 +73,13 @@
     <div class="card"><div class="n" id="cUpd">—</div><div class="l">تحميلات ملفات التحديث</div></div>
   </div>
 
+  <div class="cards" id="incCards" hidden>
+    <div class="card"><div class="n up" id="iDay">—</div><div class="l" id="lDay">زيادة اليوم</div></div>
+    <div class="card"><div class="n up" id="iWeek">—</div><div class="l" id="lWeek">آخر 7 أيام</div></div>
+    <div class="card"><div class="n up" id="iMonth">—</div><div class="l" id="lMonth">آخر 30 يوماً</div></div>
+  </div>
+  <div class="chart" id="chart" hidden><h2>الزيادة في كل يوم</h2><div class="bars" id="bars"></div></div>
+
   <div class="bar-tools">
     <button id="btnRefresh">تحديث الأرقام</button>
     <button class="ghost" id="btnSort">الترتيب: الأكثر تحميلاً</button>
@@ -74,6 +91,7 @@
   <p class="note">
     • الأرقام مأخوذة مباشرة من GitHub، وتتحدث تلقائياً في كل مرة تفتح فيها هذه الصفحة.<br>
     • كل ضغطة على زر التحميل تُحسب، بما فيها تحميلاتك أنت أثناء التجربة؛ لذلك عدد الزبائن الحقيقي أقل من هذه الأرقام.<br>
+    • تُحفظ الأعداد تلقائياً كل يوم بعد منتصف الليل بتوقيت بغداد، ومنها تُحسب الزيادة. بدأ الحفظ يوم 19/12/2026.<br>
     • اضغط على أي برنامج لعرض التحميلات حسب كل إصدار.
   </p>
   <footer>© بايت للحلول البرمجية</footer>
@@ -81,6 +99,8 @@
 
 <script>
 const API = 'https://api.github.com/repos/alaqamihsan-ux/byteprog/releases?per_page=100';
+
+const HISTORY = 'https://raw.githubusercontent.com/alaqamihsan-ux/byteprog/stats-data/history.json';
 
 // أسماء البرامج بالعربي، ولون الأيقونة
 const PROGRAMS = [
@@ -104,7 +124,54 @@ const PROGRAMS = [
 ];
 const UPDATE_RE = /\.(buc|bcu|bsu|bfu|bru)$|update/i;
 
-let groups = [], sortMode = 'count';
+let groups = [], sortMode = 'count', hist = null, periods = null;
+
+const dayKey = t => new Date(t).toLocaleDateString('en-CA', {timeZone:'Asia/Baghdad'});
+const shiftDay = (k, n) => new Date(Date.parse(k + 'T00:00:00Z') + n*864e5).toISOString().slice(0,10);
+const shortDay = k => Number(k.slice(8)) + '/' + Number(k.slice(5,7));
+
+async function loadHistory(){
+  try{
+    const r = await fetch(HISTORY + '?t=' + Math.floor(Date.now()/3e5));
+    const j = r.ok ? await r.json() : null;
+    return j && j.days && Object.keys(j.days).length ? j.days : null;
+  }catch(e){ return null; }
+}
+// آخر لقطة محفوظة في اليوم المطلوب أو قبله، وإلا فأقدم لقطة موجودة
+function snapAt(day){
+  const ks = Object.keys(hist).sort();
+  return ks.filter(k => k <= day).pop() || ks[0];
+}
+// الزيادة لكل ملف على حدة: الملف الجديد يُحسب كله، والملف المحذوف لا يُنقص المجموع
+function rise(files, from){
+  return files.reduce((s,f) => s + Math.max(0, f.n - (hist[from][f.key] || 0)), 0);
+}
+function setPeriods(){
+  const today = dayKey(Date.now());
+  periods = [['Day','اليوم',0],['Week','آخر 7 أيام',7],['Month','آخر 30 يوماً',30]].map(([id,label,n]) => {
+    const want = shiftDay(today, -n), from = snapAt(want);
+    return {id, from, label: from === want ? label : 'منذ ' + shortDay(from)};
+  });
+}
+function renderRise(){
+  const show = !!hist;
+  document.getElementById('incCards').hidden = document.getElementById('chart').hidden = !show;
+  if (!show) return;
+  const all = groups.flatMap(g => g.files);
+  periods.forEach(p => {
+    document.getElementById('i' + p.id).textContent = '+' + fmt(rise(all, p.from));
+    document.getElementById('l' + p.id).textContent = p.id === 'Day' && p.label === 'اليوم' ? 'زيادة اليوم' : p.label;
+  });
+  const ks = Object.keys(hist).sort().slice(-30);
+  const bars = ks.map((k,i) => {
+    const next = ks[i+1];
+    const files = next ? Object.keys(hist[next]).filter(x => !UPDATE_RE.test(x.split('/').pop())).map(x => ({key:x, n:hist[next][x]})) : all;
+    return {k, v: rise(files, k)};
+  });
+  const mx = Math.max(...bars.map(b => b.v), 1);
+  document.getElementById('bars').innerHTML = bars.map(b =>
+    `<div class="b" title="${shortDay(b.k)}: +${b.v}">${fmt(b.v)}<i style="height:${Math.round(b.v/mx*80)}px"></i><em>${shortDay(b.k)}</em></div>`).join('');
+}
 
 function fmt(n){ return n.toLocaleString('ar-IQ'); }
 function esc(s){ return String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
@@ -122,6 +189,8 @@ async function load(){
     const res = await fetch(API, {headers:{'Accept':'application/vnd.github+json'}});
     if (!res.ok) throw new Error(res.status === 403 ? 'تجاوزت حد الطلبات المسموح من GitHub، حاول بعد ساعة.' : 'خطأ من GitHub: ' + res.status);
     const releases = await res.json();
+    hist = await loadHistory();
+    if (hist) setPeriods();
     const map = {};
     let total = 0, updTotal = 0;
     releases.forEach(r => (r.assets || []).forEach(a => {
@@ -130,7 +199,7 @@ async function load(){
       if (!map[p.name]) map[p.name] = {p, total:0, files:[], last:''};
       const g = map[p.name];
       g.total += a.download_count;
-      g.files.push({name:a.name, tag:r.tag_name, n:a.download_count, date:a.created_at.slice(0,10),
+      g.files.push({key:r.tag_name + '/' + a.name, name:a.name, tag:r.tag_name, n:a.download_count, date:a.created_at.slice(0,10),
                     os:/\.apk$/i.test(a.name) ? 'أندرويد' : 'ويندوز'});
       if (a.created_at > g.last) g.last = a.created_at;
       total += a.download_count;
@@ -143,6 +212,7 @@ async function load(){
     document.getElementById('cTop').textContent = top ? top.p.name : '—';
     document.getElementById('cTop').style.fontSize = '17px';
     document.getElementById('updTime').textContent = 'آخر تحديث: ' + new Date().toLocaleString('ar-IQ');
+    renderRise();
     render();
   }catch(e){
     list.innerHTML = '<div class="msg err">تعذّر جلب الأرقام. ' + esc(e.message) + '</div>';
@@ -164,6 +234,7 @@ function render(){
         <div class="info">
           <div class="name">${esc(g.p.name)}${isNew ? '<span class="badge">جديد</span>' : ''}</div>
           <div class="meta">${fmt(files.length)} ملف · آخر إصدار ${g.last.slice(0,10)}</div>
+          ${hist ? '<div class="inc">' + periods.map(p => { const v = rise(g.files, p.from); return `<span class="${v ? 'up' : ''}">${p.label}: ${v ? '+' : ''}${fmt(v)}</span>`; }).filter((x,i,a) => a.indexOf(x) === i).join('') + '</div>' : ''}
           <div class="track"><div class="fill" style="width:${(g.total/max*100).toFixed(1)}%"></div></div>
         </div>
         <div class="count">${fmt(g.total)}<small>تحميل</small></div>

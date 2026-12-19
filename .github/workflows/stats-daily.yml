@@ -1,0 +1,45 @@
+name: Daily download stats
+# يحفظ أعداد التنزيل كل يوم (00:07 بتوقيت بغداد) في الفرع stats-data لتعرض stats.html الزيادة
+on:
+  schedule:
+    - cron: '7 21 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/stats-daily.yml']
+permissions:
+  contents: write
+concurrency: stats-daily
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - name: Save today's counts
+        run: |
+          set -euo pipefail
+          DAY=$(TZ=Asia/Baghdad date +%F)
+          gh api --paginate "repos/$R/releases?per_page=100" \
+            --jq '.[] | .tag_name as $t | .assets[] | {key: ($t + "/" + .name), value: .download_count}' \
+            | jq -s 'from_entries' > now.json
+          test "$(jq length now.json)" -gt 0
+          URL="https://x-access-token:${GH_TOKEN}@github.com/$R"
+          if git ls-remote --exit-code "$URL" refs/heads/stats-data > /dev/null; then
+            git clone -q --depth 1 -b stats-data "$URL" data
+          else
+            git init -q -b stats-data data
+            git -C data remote add origin "$URL"
+            echo '{"days":{}}' > data/history.json
+          fi
+          # لا نستبدل لقطة محفوظة لليوم نفسه
+          jq -c --arg d "$DAY" --slurpfile n now.json \
+            'if .days[$d] then . else .days[$d] = $n[0] end' data/history.json > h.json
+          mv h.json data/history.json
+          cd data
+          git add history.json
+          if git diff --cached --quiet; then echo "already saved $DAY"; exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "stats $DAY"
+          git push -q origin stats-data
+          echo "saved $DAY"
